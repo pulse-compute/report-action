@@ -1,8 +1,0 @@
-{
-  "name": "pulse-report-action-validation",
-  "private": true,
-  "version": "0.0.0",
-  "dependencies": {
-    "@pulse-compute/cli": "1.0.0-beta.10"
-  }
-}

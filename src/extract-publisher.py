@@ -6,7 +6,7 @@ import zipfile
 
 archive, output = sys.argv[1:]
 head = {'capture.json', 'manifest.json', 'head.json', 'head.html'}
-comparison = head | {'base.json', 'base.html', 'compare.json', 'compare.html', 'compare-shim-receipt.json'}
+comparison = head | {'base.json', 'base.html', 'compare.json', 'compare.html', 'compare-receipt.json'}
 allowed = head, comparison, {'capture.json'}
 with zipfile.ZipFile(archive) as z:
     entries = z.infolist()
@@ -15,7 +15,7 @@ with zipfile.ZipFile(archive) as z:
     assert set(names) in allowed, 'Unexpected archive inventory'
     assert sum(e.file_size for e in entries) <= 450 * 1024 * 1024, 'Expanded archive exceeds bound'
     for e in entries:
-        limit = 65536 if e.filename in {'capture.json', 'manifest.json', 'compare-shim-receipt.json'} else 64 * 1024 * 1024
+        limit = 65536 if e.filename in {'capture.json', 'manifest.json', 'compare-receipt.json'} else 64 * 1024 * 1024
         assert 0 < e.file_size <= limit and not e.flag_bits & 1, 'Invalid report size or encryption'
         assert stat.S_IFMT(e.external_attr >> 16) in (0, stat.S_IFREG) and not e.is_dir(), 'Nonregular member'
     os.mkdir(output)

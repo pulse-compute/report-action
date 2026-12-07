@@ -12,7 +12,7 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'baseline-')); t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, 'head.json'), '{}'); writeFileSync(join(root, 'head.html'), '<html>');
   const manifest = sealBaseline(root, { repository: 'owner/repo', headRevision: revision, project: { root: '.' },
-    recipe: { profile: 'ci', provider: 'node', target: 'native', pulseVersion: '1.0.0-beta.10', lockSha256: 'b'.repeat(64), executionSha256: 'c'.repeat(64) },
+    recipe: { profile: 'ci', provider: 'node', target: 'native', pulseVersion: '1.0.0-rc.1', lockSha256: 'b'.repeat(64), executionSha256: 'c'.repeat(64) },
     workflow: { id: 8, path: '.github/workflows/pulse.yml', revision }, run: { id: 10, attempt: 2, event: 'push' }, branch: 'main' },
   [{ role: 'head-json', path: 'head.json' }, { role: 'head-html', path: 'head.html' }]);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest)); writeFileSync(join(root, 'capture.json'), '{}');

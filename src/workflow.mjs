@@ -43,14 +43,13 @@ export function prepare({ checkout, tooling, stage, inputs, event, context }) {
     toolingRevision: context.toolingRevision, toolingRepository: context.toolingRepository };
   // Carry only an input fingerprint through artifacts. Command text stays in
   // the workflow input context rather than being copied into retained data.
-  const plan = { schemaVersion: 'pulse.report-action.capture-plan.v1', discovery, tasks, metadata, comparisonRequested: options.compareInternal && !push,
+  const plan = { schemaVersion: 'pulse.report-action.capture-plan.v1', discovery, tasks, metadata, comparisonRequested: options.compare && !push,
     inputsSha256: sha256(JSON.stringify(options)) };
   mkdirSync(join(stage, 'src'), { recursive: true });
   for (const name of ['contracts.mjs', 'discover.mjs', 'evidence.mjs', 'capture.mjs', 'workflow.mjs', 'baseline-evidence.mjs', 'baseline.mjs', 'comparison.mjs', 'extract-reports.py', 'presentation.mjs', 'documentation.mjs']) copyFileSync(join(tooling, 'src', name), join(stage, 'src', name));
-  if (options.compareInternal) {
-    copyFileSync(join(tooling, 'src/compare-validation.mjs'), join(stage, 'src/compare-validation.mjs'));
-    mkdirSync(join(stage, 'validation'));
-    for (const name of ['package.json', 'package-lock.json', 'internal-compare-pin.json']) copyFileSync(join(tooling, 'validation', name), join(stage, 'validation', name));
+  if (options.compare) {
+    copyFileSync(join(tooling, 'src/compare-reports.mjs'), join(stage, 'src/compare-reports.mjs'));
+    for (const name of ['package.json', 'package-lock.json']) copyFileSync(join(tooling, name), join(stage, name));
   }
   writeFileSync(join(stage, 'plan.json'), JSON.stringify(plan, null, 2) + '\n');
   return plan;

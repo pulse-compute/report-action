@@ -41,6 +41,8 @@ export function execute(command, args, { cwd, env = {}, timeout = 12 * 60 * 1000
 const git = (cwd, ...args) => execute('git', args, { cwd }).trim();
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
+export const comparisonCliVersion = '1.0.0-rc.1';
+
 export function normalizeInputs(input = {}) {
   const profiles = typeof input.profiles === 'string' ? JSON.parse(input.profiles) : input.profiles ?? ['local'];
   requireThat(Array.isArray(profiles) && profiles.length > 0 && profiles.length <= 8
@@ -49,15 +51,15 @@ export function normalizeInputs(input = {}) {
   const packageManager = input.package_manager ?? 'npm';
   requireThat(['npm', 'pnpm'].includes(packageManager), 'package_manager must be npm or pnpm');
   const installDirectory = projectRoot(input.install_directory ?? '.');
-  const pulseVersion = input.pulse_version ?? '1.0.0-beta.10';
+  const pulseVersion = input.pulse_version ?? comparisonCliVersion;
   requireThat(typeof pulseVersion === 'string' && /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(pulseVersion), 'Pin an exact Pulse CLI version');
   const setupCommand = input.setup_command ?? '', buildCommand = input.build_command ?? '';
   requireThat([setupCommand, buildCommand].every(c => typeof c === 'string' && c.length <= 8192 && !c.includes('\0')), 'Invalid setup/build command');
-  const compareInternal = input.compare_internal_beta10 ?? false;
-  requireThat(typeof compareInternal === 'boolean', 'Comparison validation requires a boolean opt-in');
+  const compare = input.compare ?? false;
+  requireThat(typeof compare === 'boolean', 'Comparison requires a boolean opt-in');
   const baselineBranch = input.baseline_branch ?? '';
   requireThat(typeof baselineBranch === 'string' && baselineBranch.length <= 256 && !/[\x00-\x20~^:?*\[\\]/.test(baselineBranch), 'Invalid approved baseline branch');
-  return { profiles, packageManager, installDirectory, pulseVersion, setupCommand, buildCommand, compareInternal, baselineBranch };
+  return { profiles, packageManager, installDirectory, pulseVersion, setupCommand, buildCommand, compare, baselineBranch };
 }
 
 // The metadata is orchestration evidence, not a replacement for capsule

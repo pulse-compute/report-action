@@ -8,8 +8,8 @@ Setup and the code map are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Read the relevant workflow, source module, and corresponding `test/` file.
 - Run `npm test` with Node 24; core tests need no dependency installation.
-- For capture/comparison changes, install isolated validation dependencies and
-  run `npm run test:shim` and `npm run test:capture` as documented in
+- For capture/comparison changes, install the locked action dependencies and
+  run `npm run test:compare` and `npm run test:capture` as documented in
   `CONTRIBUTING.md`. Installed-package tests need registry access.
 - Keep changes focused and prepare a reviewable PR with validation results.
 
@@ -44,11 +44,8 @@ contracts, diagnostics and HTML rendering.
   GitHub, verify archive/file digests, bound extraction and reject unsafe paths.
   Never execute artifact content or trust embedded URLs and PR numbers alone.
 - Use public Pulse interfaces. Do not duplicate the existing comparison engine
-  or depend on internal package paths. Pulse #503 owns public compare access.
-  Explicit owner exception: `src/compare-validation.mjs` may use the exact
-  pinned beta.10 internals solely for opted-in validation until #503 ships.
-  Keep the isolated lockfile, byte pins, receipt and rejection tests. No automatic
-  fallback, version range, public-support promise or production release use.
+  or depend on internal package paths. Run the action-owned, locked public
+  `pulse compare` CLI on retained capsule bytes and verify its receipt.
 - Stage only explicit report outputs; do not upload whole workspaces or `.pulse/`.
 - Document what is implemented versus planned. Do not tag a consumer release or
   claim end-to-end PR evidence from mocked/local-only tests.

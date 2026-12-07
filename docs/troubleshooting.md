@@ -15,7 +15,7 @@ Start with the capture run summary, then the publisher job summary. The evidence
 | Install/setup failure | Commit the correct lockfile, exact CLI and pnpm pins, and required dependencies. Lifecycle scripts are disabled; use `setup_command` for ignored generated assets. Private dependency installs requiring secrets are outside the current execution contract. |
 | Setup or build changed tracked files | Write generated files into ignored output directories; do not modify tracked source or lockfiles. |
 | Build override rejected | Emit one completed matching `pulse build --json` object. Plans, extra stdout, and an exit code alone are insufficient. |
-| Compare link absent | Comparisons are off by default. Enable the validation opt-in in both caller and policy, or inspect the explicit new-project, baseline-failure, or incompatibility state. |
+| Compare link absent | Comparisons are off by default. Enable `compare: true` in both caller and policy, or inspect the explicit new-project, baseline-failure, or incompatibility state. |
 | Baseline rebuilt despite earlier reports | Reuse needs the exact merge-base from an approved push with the same recipe/tooling and unexpired artifacts. A nearby successful commit is not a substitute. |
 | HTML link missing but evidence available | The standalone copy may be missing/expired, or capture may use an older pin. Use the verified bundle; upgrade capture and policy together for standalone links. |
 | Downloads unavailable | Sign in with repository access and check the 30-day retention window. Generate a fresh capture after expiration. |
@@ -26,7 +26,7 @@ Start with the capture run summary, then the publisher job summary. The evidence
 ## Current scope
 
 - GitHub.com and Native reports; no GitHub Enterprise Server, report hosting, deployment, or runtime/provider qualification.
-- Pre-release installation by full commit SHA. Comparisons use an explicitly opted-in, byte-pinned internal beta.10 adapter until a supported public replacement is available.
+- Pre-release installation by full commit SHA. Enable `compare` to run the public rc.1 CLI on saved report capsules.
 - External npm capture, baseline recovery/reuse, and live comment create/update have been exercised. Broader hosted coverage remains incomplete for external forks, pnpm/monorepos, failed/expired capture scenarios, and offline browser interaction. Local fixture tests do not establish those hosted behaviors.
 
 Capture jobs execute project code with read-only repository permissions and without publisher credentials. This is not a sandbox guarantee. Artifact identity and hash checks establish which bytes were produced, not that arbitrary PR code reported truthful measurements. Pulse capsule provenance and unknown fields remain unchanged.

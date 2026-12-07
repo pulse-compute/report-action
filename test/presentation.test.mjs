@@ -15,7 +15,7 @@ function fixture(t) {
   const html = '<!doctype html><script>throw new Error("must not execute")</script>';
   writeFileSync(join(bundle, 'head.html'), html);
   const manifest = sealBundle(bundle, { repository: 'owner/repo', pullRequest: 1, targetBaseRevision: sha, baselineRevision: sha, headRevision: sha,
-    project: { root: '.' }, recipe: { profile: 'ci', provider: 'node', target: 'native', pulseVersion: '1.0.0-beta.10', lockSha256: sha256('lock'), executionSha256: sha256('execution') },
+    project: { root: '.' }, recipe: { profile: 'ci', provider: 'node', target: 'native', pulseVersion: '1.0.0-rc.1', lockSha256: sha256('lock'), executionSha256: sha256('execution') },
     workflow: { path: '.github/workflows/pulse.yml', revision: sha }, run: { id: 1, attempt: 1, event: 'pull_request' },
     baseline: { status: 'unavailable', revision: sha, reason: 'not-requested' } }, [{ role: 'head-json', path: 'head.json' }, { role: 'head-html', path: 'head.html' }]);
   writeFileSync(join(bundle, 'manifest.json'), JSON.stringify(manifest));

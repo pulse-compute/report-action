@@ -9,7 +9,7 @@ import { discover } from '../src/discover.mjs';
 import { compareProject } from '../src/comparison.mjs';
 import { baselineRecipe } from '../src/baseline.mjs';
 import { verifyBundle } from '../src/evidence.mjs';
-import { sealBaseline, verifyBaseline } from '../src/baseline-evidence.mjs';
+import { verifyBaseline } from '../src/baseline-evidence.mjs';
 import { admitReport } from '../src/publisher-artifacts.mjs';
 import { sha256 } from '../src/contracts.mjs';
 
@@ -23,7 +23,7 @@ test('real installed pair rebuilds the exact baseline, then reuses push evidence
   git('add', '-A'); git('commit', '-qm', 'head'); const head = git('rev-parse', 'HEAD');
   const discovery = discover({ cwd: checkout, base, head }), task = { ...discovery.projects[0], profile: 'ci' };
   const metadata = { repository: 'fixture/comparison-fixture', pullRequest: 1, runId: 123, attempt: 1, event: 'pull_request', workflowPath: '.github/workflows/pulse.yml', workflowRevision: head, toolingRevision: 'a'.repeat(40) };
-  const inputs = { profiles: ['ci'], compare_internal_beta10: true };
+  const inputs = { profiles: ['ci'], compare: true };
   const plan = { discovery, tasks: [task], metadata, inputsSha256: sha256(JSON.stringify(normalizeInputs(inputs))) };
   writeFileSync(join(tooling, 'plan.json'), JSON.stringify(plan));
   const stage = join(temp, 'stage'); mkdirSync(stage);
@@ -52,7 +52,7 @@ test('real installed pair rebuilds the exact baseline, then reuses push evidence
   assert.equal(JSON.parse(readFileSync(join(output, 'base.json'))).provenance.revision, null);
   for (const side of ['head', 'base']) assert.equal(JSON.parse(readFileSync(join(output, `${side}.json`))).application.name, 'comparison-fixture');
   assert.ok(readFileSync(join(output, 'compare.html'), 'utf8').includes(JSON.stringify('comparison-fixture')));
-  assert.equal(JSON.parse(readFileSync(join(output, 'compare-shim-receipt.json'))).purpose, 'validation-only');
+  assert.equal(JSON.parse(readFileSync(join(output, 'compare-receipt.json'))).adapter, 'pulse-compare');
   assert.equal(git('rev-parse', 'HEAD'), base);
   // Actual approved-push capture, using the same locked baseline recipe.
   const pushRoot = join(temp, 'push'), pushMetadata = { ...metadata, event: 'push', workflowRevision: base, workflowId: 8, baselineBranch: 'main' };
@@ -64,20 +64,21 @@ test('real installed pair rebuilds the exact baseline, then reuses push evidence
   const retainedStage = join(temp, 'retained-stage'); mkdirSync(retainedStage); cpSync(join(stage, 'head'), join(retainedStage, 'head'), { recursive: true }); cpSync(pushRoot, join(retainedStage, 'retained'), { recursive: true });
   writeFileSync(join(retainedStage, 'lookup.json'), JSON.stringify({ ...lookup, status: 'retained', manifest: pushManifest, binding: { artifactId: 20, runId: 10, attempt: 1, revision: base, archiveDigest: 'sha256:' + 'a'.repeat(64) } }));
   const reused = await compareProject({ checkout, tooling, stage: retainedStage, output: join(temp, 'reused'), task, inputs, rebuild: () => { throw Error('must not rebuild'); } });
-  assert.equal(reused.status, 'captured'); assert.equal(reused.baselineSource.status, 'retained'); assert.equal(reused.baselineSource.artifactId, 20);
-  // Synthetic provider mismatch tests the compatibility boundary using the
-  // pinned capsule constructor; it is not claimed as a fresh Fastly build.
-  const { loadInternalComparison } = await import('../src/compare-validation.mjs');
-  const api = loadInternalComparison({ allowInternal: true });
-  const foreign = structuredClone(api.parseCapsule(readFileSync(join(pushRoot, 'head.json'))));
-  foreign.context.host = 'fastly'; for (const artifact of foreign.artifacts) artifact.host = 'fastly';
-  writeFileSync(join(retainedStage, 'retained/head.json'), api.serializeCapsule(api.createCapsule(foreign)));
-  const foreignManifest = sealBaseline(join(retainedStage, 'retained'), { ...pushManifest, headRevision: base, recipe: { ...pushManifest.recipe, provider: 'fastly' } },
-    [{ role: 'head-json', path: 'head.json' }, { role: 'head-html', path: 'head.html' }]);
-  writeFileSync(join(retainedStage, 'lookup.json'), JSON.stringify({ ...lookup, status: 'retained', manifest: foreignManifest, binding: { artifactId: 21 } }));
-  rmSync(join(retainedStage, 'comparison'), { recursive: true });
+  assert.equal(reused.status, 'captured', JSON.stringify(reused)); assert.equal(reused.baselineSource.status, 'retained'); assert.equal(reused.baselineSource.artifactId, 20);
+  // Capture a real second provider through the public CLI to exercise incompatible reports.
+  const config = join(checkout, '.pulse/config.ts');
+  writeFileSync(config, readFileSync(config, 'utf8').replace("host: 'node'", "host: 'fastly'"));
+  git('add', '.pulse/config.ts'); git('commit', '-qm', 'Fastly provider fixture');
+  const fastly = git('rev-parse', 'HEAD'), fastlyRoot = join(temp, 'fastly');
+  const foreign = capture({ checkout, output: fastlyRoot, task: { ...task, status: 'existing' }, inputs,
+    discovery: { ...pushDiscovery, headRevision: fastly, targetBaseRevision: fastly, baselineRevision: fastly },
+    metadata: { ...pushMetadata, workflowRevision: fastly } });
+  assert.equal(foreign.status, 'captured', JSON.stringify(foreign));
+  git('checkout', '--detach', base);
+  // Compare the genuine Fastly report against the Node report directly.
+  const { compareReports } = await import('../src/compare-reports.mjs');
   const incompatibleOut = join(temp, 'incompatible');
-  const incompatible = await compareProject({ checkout, tooling, stage: retainedStage, output: incompatibleOut, task, inputs });
+  const incompatible = compareReports({ before: join(fastlyRoot, 'head.json'), after: join(output, 'head.json'), output: incompatibleOut });
   assert.equal(incompatible.compatibility, 'incompatible');
   const comparison = JSON.parse(readFileSync(join(incompatibleOut, 'compare.json')));
   assert.equal(comparison.summary.artifactBytes.delta, null); assert.equal(comparison.summary.artifactBytes.reason, 'incompatible-artifacts');

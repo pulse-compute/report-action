@@ -122,7 +122,7 @@ export async function publish({ api, repository, event, context, policy: inputPo
         else row.detail = headBundle.capture.status === 'failed' ? `failed: ${headBundle.capture.failureCode}` : `skipped: ${headBundle.capture.reason}`;
       }
     } else if (task.status === 'removed') row.detail = 'project removed; capture status missing';
-    if (policy.options.compareInternal) {
+    if (policy.options.compare) {
       const compareNames = headNames.map(n => n + '-comparison'), artifact = named(compareNames);
       if (!artifact) row.detail += '; comparison evidence missing';
       else {
@@ -139,7 +139,7 @@ export async function publish({ api, repository, event, context, policy: inputPo
             if (manifest.baseline.status === 'available') {
               await admitBaseline({ api, read, manifest, bundle, snapshot, task, run, repository,
                 branch: policy.options.baselineBranch || repo.default_branch });
-              comparisonManifest = manifest; row.compare = artifact; row.detail = `validation comparison: ${manifest.compatibility}`;
+              comparisonManifest = manifest; row.compare = artifact; row.detail = `comparison: ${manifest.compatibility}`;
             } else row.detail = `baseline unavailable: ${manifest.baseline.reason}`;
           }
         }

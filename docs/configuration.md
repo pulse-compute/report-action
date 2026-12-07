@@ -11,11 +11,11 @@ Pass these under `jobs.<job>.with` when calling [reports.yml](../.github/workflo
 | `profiles` | string | `'["local"]'` | JSON array of 1–8 distinct names. Use letters, digits, `.`, `_`, or `-`, beginning with a letter or digit; maximum 64 characters per name. |
 | `install_directory` | string | `.` | Repository-relative directory containing `package.json`, the lockfile, and every selected project. |
 | `package_manager` | string | `npm` | `npm` or `pnpm`; no auto-detection. pnpm requires an exact `pnpm@x.y.z` packageManager field. |
-| `pulse_version` | string | `1.0.0-beta.10` | Exact CLI version already installed from the consumer lockfile. No version ranges or fallback. |
+| `pulse_version` | string | `1.0.0-rc.1` | Exact CLI version already installed from the consumer lockfile. No version ranges or fallback. |
 | `setup_command` | string | empty | Optional Bash command after dependency installation. |
 | `build_command` | string | empty | Optional Bash override; empty uses `pulse build <project> --profile <profile> --json`. Must emit one completed matching build JSON object. |
 | `baseline_branch` | string | empty | Approved push branch; empty uses the repository default branch. Match the caller's push filter. |
-| `compare_internal_beta10` | boolean | `false` | Opt into the temporary beta.10 comparison adapter for validation only. |
+| `compare` | boolean | `false` | Generate comparison JSON and offline HTML with the action’s pinned Pulse CLI. |
 
 The workflow runs on `ubuntu-latest` with Node `24.18.0`. It accepts `pull_request` and approved-branch `push` events on GitHub.com. Capture callers require `contents: read` and `actions: read`.
 
@@ -45,9 +45,9 @@ For a monorepo, choose a common installation root containing all discovered proj
 
 ## Comparisons
 
-Set `compare_internal_beta10: true` in both the capture caller and the publisher policy's `inputs`. Include approved-branch pushes in the caller to retain baselines.
+Set `compare: true` in both the capture caller and the publisher policy's `inputs`. Include approved-branch pushes in the caller to retain baselines.
 
-The adapter is pinned to `@pulse-compute/cli@1.0.0-beta.10` internals and is **validation-only**. It is not a supported public `pulse compare` command or a production fallback. A consumer release requires replacement with the supported interface tracked in [Pulse #503](https://github.com/pulse-compute/pulse/issues/503).
+The action runs the public `pulse compare` command from its own locked rc.1 installation. The publisher checks the CLI version, capsule digests and output inventory against the receipt. When upgrading from the beta.10 workflow, rename `compare_internal_beta10` to `compare` in both caller and policy.
 
 The baseline is the exact Git merge-base. Reuse requires a successful approved push with matching project/profile/provider, lockfile and execution recipe, tooling SHA, run attempt, and unexpired verified artifacts. Missing, expired, or otherwise ineligible evidence triggers an exact rebuild with the baseline's own dependencies. Corrupt or ambiguous evidence and identity violations fail closed. A changed tooling SHA or recipe can force a rebuild.
 

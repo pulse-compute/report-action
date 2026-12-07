@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
+  "dependencies": { "@pulse-compute/cli": "1.0.0-rc.1" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "test:shim": "node --test validation/test/*.test.mjs",
+    "test:compare": "node --test validation/test/*.test.mjs",
     "test:capture": "node --test integration/*.test.mjs",
-    "validate:compare": "node src/compare-validation.mjs",
+    "validate:compare": "node src/compare-reports.mjs",
     "discover": "node src/discover.mjs"
   }
 }
