@@ -17,7 +17,7 @@ on:
       pulse_version:
         description: Exact already-declared installed CLI version
         type: string
-        default: 1.0.0-beta.10
+        default: 1.0.0-rc.1
       setup_command:
         description: Optional unprivileged command after lifecycle-disabled install
         type: string
@@ -30,8 +30,8 @@ on:
         description: Approved push producer branch; empty uses repository default branch
         type: string
         default: ''
-      compare_internal_beta10:
-        description: Explicit validation-only opt-in to the pinned internal beta.10 comparison adapter
+      compare:
+        description: Compare base and head reports with the public Pulse CLI
         type: boolean
         default: false
     secrets:
@@ -172,7 +172,7 @@ jobs:
           retention-days: 30
   compare:
     needs: [discover, capture]
-    if: always() && needs.discover.result == 'success' && needs.discover.outputs.has_tasks == 'true' && github.event_name == 'pull_request' && inputs.compare_internal_beta10
+    if: always() && needs.discover.result == 'success' && needs.discover.outputs.has_tasks == 'true' && github.event_name == 'pull_request' && inputs.compare
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -209,10 +209,10 @@ jobs:
           REPORT_HEAD_BINDING: ${{ github.workspace }}/head-binding
           REPORT_TASK: ${{ toJSON(matrix) }}
           REPORT_INPUTS: ${{ toJSON(inputs) }}
-      - name: Install isolated validation adapter without lifecycle scripts
-        run: npm ci --prefix report-tooling/validation --ignore-scripts --no-audit --no-fund
+      - name: Install the action’s pinned Pulse CLI without lifecycle scripts
+        run: npm ci --prefix report-tooling --ignore-scripts --no-audit --no-fund
       - id: compare
-        name: Rebuild missing exact baseline and compare using pinned validation adapter
+        name: Rebuild missing exact baseline and compare with pulse compare
         run: node "$REPORT_TOOLING/src/comparison.mjs"
         env:
           REPORT_TOOLING: ${{ github.workspace }}/report-tooling
@@ -251,7 +251,7 @@ jobs:
             ${{ runner.temp }}/pulse-comparison-bundle/base.html
             ${{ runner.temp }}/pulse-comparison-bundle/compare.json
             ${{ runner.temp }}/pulse-comparison-bundle/compare.html
-            ${{ runner.temp }}/pulse-comparison-bundle/compare-shim-receipt.json
+            ${{ runner.temp }}/pulse-comparison-bundle/compare-receipt.json
           if-no-files-found: error
           retention-days: 30
       - id: binding

@@ -11,7 +11,7 @@ function fixture(t, complete = true) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const identity = { repository: 'owner/repo', pullRequest: 12,
     targetBaseRevision: sha('1'), baselineRevision: sha('2'), headRevision: sha('3'),
-    project: { root: 'apps/my app' }, recipe: { profile: 'production', provider: 'fastly', target: 'native', pulseVersion: '1.0.0-beta.10', lockSha256: 'a'.repeat(64) },
+    project: { root: 'apps/my app' }, recipe: { profile: 'production', provider: 'fastly', target: 'native', pulseVersion: '1.0.0-rc.1', lockSha256: 'a'.repeat(64) },
     workflow: { path: '.github/workflows/pulse-reports.yml', revision: sha('4') }, run: { id: 123, attempt: 1, event: 'pull_request' },
     baseline: { status: complete ? 'available' : 'unavailable', revision: sha('2'), reason: complete ? null : 'new-project' } };
   const roles = complete ? ['head-json', 'head-html', 'base-json', 'base-html', 'compare-json', 'compare-html'] : ['head-json', 'head-html'];
@@ -77,7 +77,7 @@ test('binding rejects expired, ambiguous-name, digestless and unrelated artifact
 
 test('comparison artifact names and binding use a distinct archive identity with a required adapter receipt', t => {
   const f = fixture(t);
-  const identity = { ...f.identity, comparisonAdapter: 'internal-beta10-validation-only' };
+  const identity = { ...f.identity, comparisonAdapter: 'pulse-compare' };
   assert.throws(() => sealBundle(f.root, identity, f.files), /adapter receipt/);
   writeFileSync(join(f.root, 'receipt.json'), '{}');
   f.manifest = sealBundle(f.root, identity, [...f.files, { role: 'compare-receipt', path: 'receipt.json' }]);

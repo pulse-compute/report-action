@@ -9,7 +9,7 @@ import { verifyBaseline } from './baseline-evidence.mjs';
 export async function compareProject({ checkout, tooling, stage, output, task, inputs, rebuild = capture }) {
   const plan = JSON.parse(readFileSync(join(tooling, 'plan.json'))), lookup = JSON.parse(regularBytes(stage, 'lookup.json'));
   const options = normalizeInputs(inputs);
-  requireThat(options.compareInternal && sha256(JSON.stringify(options)) === plan.inputsSha256, 'Comparison requires the prepared validation opt-in');
+  requireThat(options.compare && sha256(JSON.stringify(options)) === plan.inputsSha256, 'Comparison requires the prepared comparison opt-in');
   requireThat(plan.tasks.some(t => ['id', 'root', 'status', 'profile', 'reason'].every(k => t[k] === task[k])), 'Comparison task differs');
   mkdirSync(output);
   const result = { ...lookup.head, comparison: true, phase: 'comparison', artifactName: lookup.head.artifactName + '-comparison', baselineSource: { status: lookup.status, reason: lookup.reason ?? null } };
@@ -36,23 +36,23 @@ export async function compareProject({ checkout, tooling, stage, output, task, i
     let baseline = { status: 'unavailable', revision: plan.discovery.baselineRevision, reason: result.reason ?? lookup.reason ?? 'evidence-missing' };
     if (base) {
       for (const [role, path] of [['head-json', 'base.json'], ['head-html', 'base.html']]) copyFileSync(join(baseRoot, base.files.find(f => f.role === role).path), join(output, path));
-      const { compareForValidation } = await import('./compare-validation.mjs');
+      const { compareReports } = await import('./compare-reports.mjs');
       const generated = join(stage, 'comparison');
-      const receipt = compareForValidation({ before: join(output, 'base.json'), after: join(output, 'head.json'), output: generated, allowInternal: true });
-      for (const name of ['compare.json', 'compare.html', 'compare-shim-receipt.json']) copyFileSync(join(generated, name), join(output, name));
+      const receipt = compareReports({ before: join(output, 'base.json'), after: join(output, 'head.json'), output: generated });
+      for (const name of ['compare.json', 'compare.html', 'compare-receipt.json']) copyFileSync(join(generated, name), join(output, name));
       files.push({ role: 'base-json', path: 'base.json' }, { role: 'base-html', path: 'base.html' },
-        { role: 'compare-json', path: 'compare.json' }, { role: 'compare-html', path: 'compare.html' }, { role: 'compare-receipt', path: 'compare-shim-receipt.json' });
+        { role: 'compare-json', path: 'compare.json' }, { role: 'compare-html', path: 'compare.html' }, { role: 'compare-receipt', path: 'compare-receipt.json' });
       baseline = { status: 'available', revision: plan.discovery.baselineRevision, reason: null };
       result.compatibility = receipt.compatibility; result.reason = null;
       result.toolchainChanged = base.recipe.pulseVersion !== head.recipe.pulseVersion || base.recipe.executionSha256 !== head.recipe.executionSha256;
     } else result.reason = baseline.reason;
     const manifest = sealBundle(output, { ...head, baseline, baselineSource: result.baselineSource,
-      comparisonAdapter: 'internal-beta10-validation-only', compatibility: result.compatibility ?? null }, files);
+      comparisonAdapter: 'pulse-compare', compatibility: result.compatibility ?? null }, files);
     writeFileSync(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     result.artifactName = artifactName(manifest); result.files = manifest.files; result.baseline = baseline; result.phase = 'complete';
   } catch {
     result.status = 'failed'; delete result.files; delete result.baseline; result.failureCode = 'REPORT_ACTION_COMPARISON_FAILED';
-    for (const name of ['head.json', 'head.html', 'base.json', 'base.html', 'compare.json', 'compare.html', 'compare-shim-receipt.json', 'manifest.json']) rmSync(join(output, name), { force: true });
+    for (const name of ['head.json', 'head.html', 'base.json', 'base.html', 'compare.json', 'compare.html', 'compare-receipt.json', 'manifest.json']) rmSync(join(output, name), { force: true });
   }
   writeFileSync(join(output, 'capture.json'), JSON.stringify(result, null, 2) + '\n'); return result;
 }

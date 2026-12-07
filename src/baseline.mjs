@@ -86,7 +86,7 @@ export async function recoverRetained({ api, expected, output, now = Date.now() 
 }
 export async function lookup({ api, checkout, tooling, stage, bindingDirectory, task, inputs }) {
   const plan = JSON.parse(readFileSync(join(tooling, 'plan.json'))), options = normalizeInputs(inputs);
-  requireThat(options.compareInternal && sha256(JSON.stringify(options)) === plan.inputsSha256, 'Comparison opt-in or inputs differ');
+  requireThat(options.compare && sha256(JSON.stringify(options)) === plan.inputsSha256, 'Comparison opt-in or inputs differ');
   requireThat(plan.tasks.some(t => ['id', 'root', 'status', 'profile', 'reason'].every(k => t[k] === task[k])), 'Comparison task differs');
   requireThat(execute('git', ['rev-parse', 'HEAD'], { cwd: checkout }).trim() === plan.discovery.baselineRevision, 'Baseline checkout differs');
   mkdirSync(stage);

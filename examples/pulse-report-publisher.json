@@ -10,8 +10,8 @@
     "profiles": ["local"],
     "package_manager": "npm",
     "install_directory": ".",
-    "pulse_version": "1.0.0-beta.10",
-    "compare_internal_beta10": false
+    "pulse_version": "1.0.0-rc.1",
+    "compare": false
   },
   "providers": { "local": "node" },
   "nodeVersion": "v24.18.0",

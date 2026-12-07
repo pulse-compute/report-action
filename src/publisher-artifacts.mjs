@@ -1,8 +1,8 @@
-import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireThat, sha256, positiveInteger } from './contracts.mjs';
-import { execute } from './capture.mjs';
+import { execute, comparisonCliVersion } from './capture.mjs';
 import { regularBytes, verifyBundle, recipeKey, validateArtifactBinding } from './evidence.mjs';
 import { verifyBaseline, validateBaselineBinding } from './baseline-evidence.mjs';
 
@@ -73,7 +73,7 @@ export function admitReport({ bundle, artifact, run, task, expected, comparison,
   if (task.status === 'added') requireThat(m.baseline.status === 'unavailable' && m.baseline.reason === 'new-project', 'New project cannot claim a baseline');
   else requireThat(m.baseline.reason !== 'new-project', 'Existing project cannot claim new-project state');
   requireThat(JSON.stringify(bundle.entries) === JSON.stringify(['capture.json', 'manifest.json', ...m.files.map(f => f.path)].sort()), 'Bundle inventory differs from manifest');
-  const paths = { 'head-json': 'head.json', 'head-html': 'head.html', 'base-json': 'base.json', 'base-html': 'base.html', 'compare-json': 'compare.json', 'compare-html': 'compare.html', 'compare-receipt': 'compare-shim-receipt.json' };
+  const paths = { 'head-json': 'head.json', 'head-html': 'head.html', 'base-json': 'base.json', 'base-html': 'base.html', 'compare-json': 'compare.json', 'compare-html': 'compare.html', 'compare-receipt': 'compare-receipt.json' };
   requireThat(m.files.every(f => paths[f.role] === f.path), 'Unexpected evidence filenames');
   validateArtifactBinding({ artifact, run, manifest: m, expected, now, allowFailedRun: true });
   requireThat(recipeKey(c.recipe) === recipeKey(expected.recipe) && c.execution && sha256(JSON.stringify(c.execution)) === expected.recipe.executionSha256
@@ -84,15 +84,14 @@ export function admitReport({ bundle, artifact, run, task, expected, comparison,
     && capsule.context.target === 'native' && capsule.producer?.pulseVersion === expected.recipe.pulseVersion, 'Report selection differs');
   if (m.baseline.status === 'available') {
     requireThat(comparison && ['compatible', 'different-build', 'unknown', 'incompatible'].includes(m.compatibility) && c.compatibility === m.compatibility, 'Invalid comparison compatibility');
-    const receipt = JSON.parse(metadata(bundle.root, 'compare-shim-receipt.json'));
-    const pin = readFileSync(fileURLToPath(new URL('../validation/internal-compare-pin.json', import.meta.url)));
-    requireThat(receipt.purpose === 'validation-only' && receipt.adapter === 'internal-beta10-validation' && receipt.packageVersion === '1.0.0-beta.10'
-      && receipt.pinSha256 === sha256(pin) && receipt.compatibility === m.compatibility
+    const receipt = JSON.parse(metadata(bundle.root, 'compare-receipt.json'));
+    requireThat(receipt.schemaVersion === 'pulse.report-action.compare-receipt.v1' && receipt.adapter === m.comparisonAdapter
+      && receipt.packageVersion === comparisonCliVersion && receipt.compatibility === m.compatibility
       && receipt.inputs?.beforeSha256 === sha256(regularBytes(bundle.root, 'base.json'))
       && receipt.inputs.afterSha256 === sha256(regularBytes(bundle.root, 'head.json')), 'Comparison receipt differs');
     const compared = JSON.parse(regularBytes(bundle.root, 'compare.json'));
     requireThat(compared.kind === 'pulse.report-comparison' && compared.comparisonVersion === 1 && compared.compatibility?.status === m.compatibility && JSON.stringify(compared.comparisonHash) === JSON.stringify(receipt.comparisonHash), 'Comparison identity differs');
-    requireThat(Array.isArray(receipt.files) && receipt.files.length === 2 && receipt.files.every(f => ['compare.json', 'compare.html'].includes(f.path)
+    requireThat(Array.isArray(receipt.files) && receipt.files.length === 2 && new Set(receipt.files.map(f => f.path)).size === 2 && receipt.files.every(f => ['compare.json', 'compare.html'].includes(f.path)
       && m.files.some(e => e.path === f.path && e.sha256 === f.sha256 && e.bytes === f.bytes)), 'Comparison receipt inventory differs');
   }
   return m;

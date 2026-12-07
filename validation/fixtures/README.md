@@ -1,7 +1,7 @@
 # Retained report fixtures
 
 These are unmodified retained `01-hello-json` report capsules from earlier
-website work. They validate the shim against real serialized evidence, not
+website work. They exercise the public CLI against real serialized evidence, not
 invented measurements. They are not a newly built PR baseline/head pair.
 
 - `before.json`: retained `w46-final-reports/01-hello-json.json`, producer

@@ -2,7 +2,7 @@
 
 Build Pulse Native reports in GitHub Actions and attach download links to pull requests. Discover affected projects automatically, capture their reports, and keep one bot comment up to date as the PR changes.
 
-**Pre-release:** install using a reviewed full commit SHA; there is no `v1` release. Native capture and PR publishing are available. Comparisons require an explicit validation-only beta.10 opt-in; see [comparison settings](docs/configuration.md#comparisons).
+**Pre-release:** install using a reviewed full commit SHA; there is no `v1` release. Native capture and PR publishing are available. Enable comparisons with the optional `compare` input; see [comparison settings](docs/configuration.md#comparisons).
 
 [Quick start](#quick-start) · [PR attachment example](#pr-attachment-example) · [Settings and options](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md)
 
@@ -10,7 +10,7 @@ Build Pulse Native reports in GitHub Actions and attach download links to pull r
 
 ### 1. Prepare your project
 
-Use a GitHub.com repository with a tracked `.pulse/config.ts`, a Native profile, and a committed npm or pnpm lockfile. Declare `@pulse-compute/cli` and your application/provider dependencies in that lockfile. The default CLI version is exactly `1.0.0-beta.10`. The action installs from your lockfile; it does not add or upgrade Pulse.
+Use a GitHub.com repository with a tracked `.pulse/config.ts`, a Native profile, and a committed npm or pnpm lockfile. Declare `@pulse-compute/cli` and your application/provider dependencies in that lockfile. The default CLI version is exactly `1.0.0-rc.1`. The action installs from your lockfile; it does not add or upgrade Pulse.
 
 Dependency installation disables lifecycle scripts. If your build needs generated assets, configure a non-secret `setup_command` that writes ignored outputs. See [package setup](docs/configuration.md#package-setup-and-custom-commands).
 
@@ -34,7 +34,7 @@ jobs:
       profiles: '["local"]'
       package_manager: npm
       install_directory: '.'
-      pulse_version: 1.0.0-beta.10
+      pulse_version: 1.0.0-rc.1
 ```
 
 Open or update a PR. The workflow discovers tracked Pulse projects, builds affected Native profiles, and adds download links to the Actions run summary. Pushes to the default branch capture reusable baselines. For a different approved baseline branch, set `baseline_branch` and match the push filter.
@@ -58,7 +58,7 @@ Trigger a fresh PR capture after installation. Only the publisher receives `pull
 
 ## PR attachment example
 
-This is the visible comment block for a successful validation comparison. Names, revisions, run IDs, artifact IDs, and URLs below are illustrative placeholders, not live downloads. Capture-only runs show `—` under Compare and `baseline unavailable: not-requested` under State.
+This is the visible comment block for a successful comparison. Names, revisions, run IDs, artifact IDs, and URLs below are illustrative placeholders, not live downloads. Capture-only runs show `—` under Compare and `baseline unavailable: not-requested` under State.
 
 <!-- BEGIN PR COMMENT EXAMPLE -->
 ## Pulse reports
@@ -71,7 +71,7 @@ Baseline (merge-base): `2222222222222222222222222222222222222222`
 
 | Project | Profile | Report | Compare | Evidence | State |
 | --- | --- | --- | --- | --- | --- |
-| my-app | local | [report.html](https://github.com/example/my-app/actions/runs/123456789/artifacts/1001) | [compare.html](https://github.com/example/my-app/actions/runs/123456789/artifacts/1002) | [evidence.zip](https://github.com/example/my-app/actions/runs/123456789/artifacts/1003) | validation comparison: compatible |
+| my-app | local | [report.html](https://github.com/example/my-app/actions/runs/123456789/artifacts/1001) | [compare.html](https://github.com/example/my-app/actions/runs/123456789/artifacts/1002) | [evidence.zip](https://github.com/example/my-app/actions/runs/123456789/artifacts/1003) | comparison: compatible |
 
 Documentation and troubleshooting: [report-action](https://github.com/pulse-compute/report-action/tree/3333333333333333333333333333333333333333) — version status unavailable.
 <!-- END PR COMMENT EXAMPLE -->

@@ -26,7 +26,7 @@ function fixture(t) {
   // shared tracked lock change in the nested test below.
   return { temp, checkout, git, base, head, metadata, discovery };
 }
-test('real npm-installed beta.10 captures root and nested Native projects with explicit byte inventories', t => {
+test('real npm-installed rc.1 captures root and nested Native projects with explicit byte inventories', t => {
   const f = fixture(t);
   const lock = join(f.checkout, 'package-lock.json'); writeFileSync(lock, readFileSync(lock, 'utf8') + '\n');
   f.git('add', '-A'); f.git('commit', '-qm', 'shared lock input change'); const head = f.git('rev-parse', 'HEAD');
@@ -38,7 +38,7 @@ test('real npm-installed beta.10 captures root and nested Native projects with e
     assert.equal(result.status, 'captured', JSON.stringify(result));
     const manifest = JSON.parse(readFileSync(join(output, 'manifest.json')));
     verifyBundle(output, manifest);
-    assert.equal(manifest.headRevision, head); assert.equal(manifest.recipe.pulseVersion, '1.0.0-beta.10');
+    assert.equal(manifest.headRevision, head); assert.equal(manifest.recipe.pulseVersion, '1.0.0-rc.1');
     assert.equal(manifest.recipe.profile, 'ci'); assert.equal(manifest.recipe.provider, 'node');
     assert.equal(manifest.baseline.reason, 'not-requested');
     assert.deepEqual(readdirSync(output).sort(), ['capture.json', 'head.html', 'head.json', 'manifest.json']);

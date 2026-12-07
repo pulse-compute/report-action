@@ -13,8 +13,8 @@ npm test
 For installed-CLI comparison and capture integration tests:
 
 ```bash
-npm ci --prefix validation --ignore-scripts --no-audit --no-fund
-npm run test:shim
+npm ci --ignore-scripts --no-audit --no-fund
+npm run test:compare
 npm run test:capture
 ```
 
@@ -55,16 +55,16 @@ Inspect tracked projects without executing configuration:
 npm run discover -- <full-target-base-sha> <full-pr-head-sha> /path/to/repository
 ```
 
-To exercise the temporary comparison adapter after installing validation dependencies:
+To exercise the public CLI after installing the action dependencies:
 
 ```bash
 mkdir -p validation/.output
-npm run validate:compare -- --allow-internal-beta10 validation/fixtures/before.json validation/fixtures/after.json validation/.output/example
+npm run validate:compare -- validation/fixtures/before.json validation/fixtures/after.json validation/.output/example
 ```
 
-The output directory must be new. This writes comparison JSON/HTML and a validation receipt. [Fixture notes](validation/fixtures/README.md) describe the retained inputs; they are not a fresh PR pair.
+The output directory must be new. This writes comparison JSON/HTML and a receipt binding both input and output digests. [Fixture notes](validation/fixtures/README.md) describe the retained inputs; they are not a fresh PR pair.
 
-The adapter verifies the isolated lockfile and byte pins before loading beta.10 internals. Keep its explicit opt-in, receipt, and rejection tests. When the supported interface tracked in [Pulse #503](https://github.com/pulse-compute/pulse/issues/503) is available, replace the adapter, rerun equivalent tests, and remove the internal loader/pins/isolated dependency installation. Do not silently repin it or use it as a production fallback.
+Comparison runs the action’s locked CLI in a temporary directory. The publisher verifies the receipt without loading the CLI or running project code.
 
 ## Pull requests
 

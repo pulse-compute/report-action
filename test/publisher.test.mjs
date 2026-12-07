@@ -27,7 +27,7 @@ async function harness(t, { fork = false, comparison = false, root = 'apps/app',
   const pr = { number: 12, state: 'open', merge_commit_sha: sha('4'), base: { sha: sha('1'), repo: { full_name: repository } }, head: { sha: run.head_sha, ref: 'feature', repo: headRepo } };
   const policy = { schemaVersion: 'pulse.report-action.publisher-policy.v1', captureWorkflow: run.path,
     tooling: { repository: 'owner/tooling', workflow: '.github/workflows/reports.yml', revision: sha('5') },
-    inputs: { profiles: ['ci'], compare_internal_beta10: comparison }, providers: { ci: 'node' }, nodeVersion: 'v24.18.0', npmVersion: '11.16.0' };
+    inputs: { profiles: ['ci'], compare: comparison }, providers: { ci: 'node' }, nodeVersion: 'v24.18.0', npmVersion: '11.16.0' };
   const blobs = new Map();
   function entry(path, content, mode = '100644') {
     const bytes = Buffer.from(content), id = createHash('sha1').update(bytes).digest('hex');
@@ -36,8 +36,8 @@ async function harness(t, { fork = false, comparison = false, root = 'apps/app',
   }
   const prefix = root === '.' ? '' : root + '/';
   const common = [entry(`${prefix}.pulse/config.ts`, "throw new Error('publisher must never execute config')"),
-    entry('package.json', JSON.stringify({ devDependencies: { '@pulse-compute/cli': '1.0.0-beta.10' } })),
-    entry('package-lock.json', JSON.stringify({ packages: { 'node_modules/@pulse-compute/cli': { version: '1.0.0-beta.10' } } }))];
+    entry('package.json', JSON.stringify({ devDependencies: { '@pulse-compute/cli': '1.0.0-rc.1' } })),
+    entry('package-lock.json', JSON.stringify({ packages: { 'node_modules/@pulse-compute/cli': { version: '1.0.0-rc.1' } } }))];
   const before = [...(added ? common.filter(e => e.path !== `${prefix}.pulse/config.ts`) : common), entry(`${prefix}src.ts`, 'before')], after = [...common, entry(`${prefix}src.ts`, 'after')];
   const artifacts = [], archives = new Map(), directories = new Map(), comments = [], mutations = [], calls = [];
   const state = { pr, run, associated: [{ number: pr.number }], openPulls: [], latestRuns: [run], comments, artifacts, before, after, blobs, hook: null, extra: new Map() };
@@ -89,25 +89,24 @@ async function harness(t, { fork = false, comparison = false, root = 'apps/app',
     let c = { schemaVersion: 'pulse.report-action.capture.v1', status, phase: 'complete', project: root, profile: 'ci', runId: run.id, attempt: run.run_attempt,
       headRevision: run.head_sha, baselineRevision: sha('2'), artifactName: name, ...(compare ? { comparison: true } : {}) };
     if (status === 'captured') {
-      const capsule = { kind: 'pulse.application-report', context: { profile: 'ci', host: 'node', target: 'native' }, producer: { pulseVersion: '1.0.0-beta.10' }, provenance: { revision: null } };
+      const capsule = { kind: 'pulse.application-report', context: { profile: 'ci', host: 'node', target: 'native' }, producer: { pulseVersion: '1.0.0-rc.1' }, provenance: { revision: null } };
       writeFileSync(join(dir, 'head.json'), JSON.stringify(capsule)); writeFileSync(join(dir, 'head.html'), '<script>throw new Error("never evaluate HTML")</script>');
       const files = [{ role: 'head-json', path: 'head.json' }, { role: 'head-html', path: 'head.html' }];
       const baseline = { status: compare && !missingBaseline ? 'available' : 'unavailable', revision: sha('2'), reason: compare ? missingBaseline : task.status === 'added' ? 'new-project' : 'not-requested' };
       const identity = { repository, pullRequest: pr.number, targetBaseRevision: sha('1'), baselineRevision: sha('2'), headRevision: run.head_sha,
         project: { root }, recipe: expected.recipe, workflow: { path: run.path, revision: sha('4') }, run: { id: run.id, attempt: run.run_attempt, event: 'pull_request' }, baseline };
       if (compare) {
-        identity.comparisonAdapter = 'internal-beta10-validation-only';
+        identity.comparisonAdapter = 'pulse-compare';
         if (!missingBaseline) {
           const compatibility = 'unknown', comparisonHash = { algorithm: 'sha256', value: 'a'.repeat(64) };
           writeFileSync(join(dir, 'base.json'), JSON.stringify(capsule)); writeFileSync(join(dir, 'base.html'), '<html>baseline</html>');
           writeFileSync(join(dir, 'compare.json'), JSON.stringify({ kind: 'pulse.report-comparison', comparisonVersion: 1, compatibility: { status: compatibility }, comparisonHash }));
           writeFileSync(join(dir, 'compare.html'), '<html>comparison</html>');
-          const receipt = { purpose: 'validation-only', adapter: 'internal-beta10-validation', packageVersion: '1.0.0-beta.10', compatibility, comparisonHash,
-            pinSha256: sha256(readFileSync(fileURLToPath(new URL('../validation/internal-compare-pin.json', import.meta.url)))),
+          const receipt = { schemaVersion: 'pulse.report-action.compare-receipt.v1', adapter: 'pulse-compare', packageVersion: '1.0.0-rc.1', compatibility, comparisonHash,
             inputs: { beforeSha256: sha256(readFileSync(join(dir, 'base.json'))), afterSha256: sha256(readFileSync(join(dir, 'head.json'))) },
             files: ['compare.json', 'compare.html'].map(path => ({ path, bytes: readFileSync(join(dir, path)).length, sha256: sha256(readFileSync(join(dir, path))) })) };
-          writeFileSync(join(dir, 'compare-shim-receipt.json'), JSON.stringify(receipt));
-          files.push(...[['base-json', 'base.json'], ['base-html', 'base.html'], ['compare-json', 'compare.json'], ['compare-html', 'compare.html'], ['compare-receipt', 'compare-shim-receipt.json']].map(([role, path]) => ({ role, path })));
+          writeFileSync(join(dir, 'compare-receipt.json'), JSON.stringify(receipt));
+          files.push(...[['base-json', 'base.json'], ['base-html', 'base.html'], ['compare-json', 'compare.json'], ['compare-html', 'compare.html'], ['compare-receipt', 'compare-receipt.json']].map(([role, path]) => ({ role, path })));
           identity.compatibility = compatibility; identity.baselineSource = { status: 'rebuilt', revision: sha('2'), recipe: expected.recipe, execution: expected.execution }; c.compatibility = compatibility;
         }
       }
@@ -197,7 +196,7 @@ test('archive/file tampering, traversal, duplicates, extra code and symlinks rej
 });
 test('one complete evidence archive preserves comparison compatibility; absent baseline has no compare HTML link', async t => {
   const f = await harness(t, { comparison: true }); const head = f.bundle(), compared = f.bundle({ compare: true });
-  const r = await f.invoke(); assert.ok(!r.body.includes(`/artifacts/${head.id}`)); assert.ok(r.body.includes(`/artifacts/${compared.id}`)); assert.match(r.body, /validation comparison: unknown/);
+  const r = await f.invoke(); assert.ok(!r.body.includes(`/artifacts/${head.id}`)); assert.ok(r.body.includes(`/artifacts/${compared.id}`)); assert.match(r.body, /comparison: unknown/);
   const g = await harness(t, { comparison: true, added: true }); g.bundle(); g.bundle({ compare: true, missingBaseline: 'new-project' });
   const missing = await g.invoke(); assert.match(missing.body, /baseline unavailable: new-project/); assert.equal((missing.body.match(/\/artifacts\//g) ?? []).length, 1);
 });
@@ -273,7 +272,7 @@ test('the production HTTP client permits the authenticated three-dot comparison 
 test('retained baseline links require a successful approved push, matching bytes and a current attempt', async t => {
   const f = await harness(t, { comparison: true }); f.bundle();
   const cached = join(f.temp, 'approved-push'); mkdirSync(cached);
-  const capsule = { kind: 'pulse.application-report', context: { profile: 'ci', host: 'node', target: 'native' }, producer: { pulseVersion: '1.0.0-beta.10' }, provenance: { revision: null } };
+  const capsule = { kind: 'pulse.application-report', context: { profile: 'ci', host: 'node', target: 'native' }, producer: { pulseVersion: '1.0.0-rc.1' }, provenance: { revision: null } };
   writeFileSync(join(cached, 'head.json'), JSON.stringify(capsule)); writeFileSync(join(cached, 'head.html'), '<html>baseline</html>'); writeFileSync(join(cached, 'capture.json'), '{}');
   const producer = { ...f.run, id: 303, run_attempt: 2, event: 'push', head_sha: sha('2'), head_branch: 'main' };
   const manifest = sealBaseline(cached, { repository: 'owner/repo', headRevision: sha('2'), project: { root: f.task.root }, recipe: f.expected.recipe,
@@ -284,7 +283,7 @@ test('retained baseline links require a successful approved push, matching bytes
   f.state.extra.set('/actions/runs/303', producer); f.state.extra.set(`/actions/artifacts/${artifact.id}`, artifact);
   f.bundle({ compare: true, mutateManifest: m => m.baselineSource = { status: 'retained', runId: 303, attempt: 2, artifactId: artifact.id,
     archiveDigest: artifact.digest, workflowId: 7, workflowPath: f.run.path, revision: sha('2'), branch: 'main', recipe: f.expected.recipe } });
-  assert.match((await f.invoke()).body, /validation comparison: unknown/); assert.equal(f.mutations.length, 1);
+  assert.match((await f.invoke()).body, /comparison: unknown/); assert.equal(f.mutations.length, 1);
   producer.head_repository = { id: 3, full_name: 'attacker/repo' };
   await assert.rejects(f.invoke(), /Ineligible baseline producer/); assert.equal(f.mutations.length, 1);
   producer.head_repository = f.run.head_repository; producer.run_attempt = 3;
